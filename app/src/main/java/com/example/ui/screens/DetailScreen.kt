@@ -236,6 +236,7 @@ fun DetailScreen(
             fun DetailsContentPanel(modifier: Modifier = Modifier) {
                 var isStatsExpanded by remember { mutableStateOf(false) }
                 var isTagsExpanded by remember { mutableStateOf(false) }
+                var isTimelineExpanded by remember { mutableStateOf(false) }
 
                 Column(
                     modifier = modifier
@@ -737,78 +738,119 @@ fun DetailScreen(
                         }
                     }
 
-                    // 3. YouTube/Booru Style Commentary Timeline Section
+                    // 3. YouTube/Booru Style Commentary Timeline Section (Compact 5-line height scrollable or expanded)
                     if (parsedTimeline.isNotEmpty()) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
                             )
                         ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                // Header Row with Title, Badge & Expand/Collapse Toggle Button
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { isTimelineExpanded = !isTimelineExpanded },
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "Commentary Timeline",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Badge(containerColor = MaterialTheme.colorScheme.secondaryContainer) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
                                         Text(
-                                            text = "${parsedTimeline.size} entries",
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            fontSize = 10.sp,
+                                            text = "Commentary Timeline",
+                                            style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                            color = MaterialTheme.colorScheme.primary
                                         )
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.secondaryContainer
+                                        ) {
+                                            Text(
+                                                text = "${parsedTimeline.size} entries",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
+
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (isTimelineExpanded) "Collapse" else "Expand all",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                        )
+                                        IconButton(
+                                            onClick = { isTimelineExpanded = !isTimelineExpanded },
+                                            modifier = Modifier.size(24.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isTimelineExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                                contentDescription = if (isTimelineExpanded) "Collapse timeline" else "Expand timeline",
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
                                     }
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    "Tapping a timeline timestamp jumps the video controller directly to that scene breakdown.",
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(10.dp))
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                                Spacer(modifier = Modifier.height(8.dp))
 
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+                                // Scrollable Timeline list (Shows ~5 items height when compact, full height when expanded)
+                                Column(
+                                    modifier = if (isTimelineExpanded) {
+                                        Modifier.fillMaxWidth()
+                                    } else {
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 210.dp)
+                                            .verticalScroll(rememberScrollState())
+                                    },
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     parsedTimeline.forEach { segment ->
                                         val startLabel = formatTime(segment.startMs)
                                         val endLabel = if (segment.endMs >= 990000L) "End" else formatTime(segment.endMs)
-                                        
+
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(RoundedCornerShape(8.dp))
+                                                .clip(RoundedCornerShape(6.dp))
                                                 .clickable {
                                                     seekToTriggerMs = segment.startMs
                                                     Toast.makeText(context, "Seeking to $startLabel", Toast.LENGTH_SHORT).show()
                                                 }
-                                                .padding(6.dp),
-                                            verticalAlignment = Alignment.Top
+                                                .padding(horizontal = 4.dp, vertical = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .clip(RoundedCornerShape(5.dp))
                                                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
-                                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                                                    .padding(horizontal = 6.dp, vertical = 3.dp)
                                             ) {
                                                 Text(
                                                     text = "$startLabel - $endLabel",
                                                     color = MaterialTheme.colorScheme.primary,
                                                     fontWeight = FontWeight.Bold,
-                                                    fontSize = 11.sp,
+                                                    fontSize = 10.sp,
                                                     fontFamily = FontFamily.Monospace
                                                 )
                                             }
-                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Spacer(modifier = Modifier.width(8.dp))
                                             Column(modifier = Modifier.weight(1f)) {
                                                 ClickableCommentText(
                                                     text = segment.label,
@@ -825,20 +867,19 @@ fun DetailScreen(
                                                         seekToTriggerMs = timestampMs
                                                         Toast.makeText(context, "Seeking video to timestamp...", Toast.LENGTH_SHORT).show()
                                                     },
-                                                    fontSize = 13.sp,
+                                                    fontSize = 11.5.sp,
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
-                                                Spacer(modifier = Modifier.height(2.dp))
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                                     Text(
-                                                        text = segment.author.ifEmpty { "SkippyTheRobot" },
+                                                        text = segment.author.ifEmpty { "ken" },
                                                         fontWeight = FontWeight.Bold,
-                                                        fontSize = 10.sp,
+                                                        fontSize = 9.sp,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                                     )
                                                     Text(
                                                         text = " • about 2 years ago",
-                                                        fontSize = 10.sp,
+                                                        fontSize = 9.sp,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                                     )
                                                 }
