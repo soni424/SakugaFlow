@@ -109,36 +109,7 @@ fun DetailScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text("Post ${post?.id ?: ""}", color = MaterialTheme.colorScheme.onBackground) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
-                    }
-                },
-                actions = {
-                    if (post != null) {
-                        val isSavedFlow = remember(post.id) { viewModel.isPostSaved(post.id) }
-                        val isSaved by isSavedFlow.collectAsState(initial = false)
-                        
-                        IconButton(onClick = { viewModel.downloadMedia(post) }) {
-                            Icon(Icons.Default.Download, contentDescription = "Download to Device", tint = MaterialTheme.colorScheme.onBackground)
-                        }
-                        IconButton(onClick = { viewModel.toggleSave(post, isSaved) }) {
-                            Icon(
-                                imageVector = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                                contentDescription = if (isSaved) "Remove from saved" else "Save for offline",
-                                tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
-        }
+        contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { padding ->
         if (post == null) {
             Box(
@@ -187,6 +158,24 @@ fun DetailScreen(
                             contentDescription = "Full Image",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    // Floating Overlay Back Button at Top Left
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .statusBarsPadding()
+                            .padding(8.dp)
+                            .size(36.dp)
+                            .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -244,6 +233,71 @@ fun DetailScreen(
                         .padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    // Post Action Bar (Post ID, Bookmark, Download)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Post #${post.id}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val isSavedFlow = remember(post.id) { viewModel.isPostSaved(post.id) }
+                            val isSaved by isSavedFlow.collectAsState(initial = false)
+
+                            // Bookmark button
+                            OutlinedButton(
+                                onClick = { viewModel.toggleSave(post, isSaved) },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.height(32.dp),
+                                shape = RoundedCornerShape(8.dp),
+                                colors = if (isSaved) ButtonDefaults.outlinedButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                                ) else ButtonDefaults.outlinedButtonColors()
+                            ) {
+                                Icon(
+                                    imageVector = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                    contentDescription = if (isSaved) "Remove bookmark" else "Save bookmark",
+                                    modifier = Modifier.size(16.dp),
+                                    tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = if (isSaved) "Saved" else "Bookmark",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            // Download button
+                            FilledTonalButton(
+                                onClick = { viewModel.downloadMedia(post) },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.height(32.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = "Download clip",
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Download",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
                     // 1. Compact Statistics & Quick Metadata Card (Positioned directly below playback)
                     val copyrightTags = remember(tagsList, tagInfoMap) {
                         tagsList.filter { tag ->
