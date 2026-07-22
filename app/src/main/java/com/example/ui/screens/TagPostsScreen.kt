@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.SakugaPost
 import com.example.ui.SakugaViewModel
+import com.example.ui.components.PostGridSkeleton
+import com.example.ui.components.PaginationLoadingSpinner
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,12 +130,11 @@ fun TagPostsScreen(
                 .padding(innerPadding)
         ) {
             if (isLoading && posts.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
+                PostGridSkeleton(
+                    columns = GridCells.Fixed(2),
+                    itemCount = 6,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                )
             } else if (!isLoading && posts.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -168,14 +169,7 @@ fun TagPostsScreen(
 
                     if (isLoading && posts.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator()
-                            }
+                            PaginationLoadingSpinner(text = "Loading more clips...")
                         }
                     }
                 }

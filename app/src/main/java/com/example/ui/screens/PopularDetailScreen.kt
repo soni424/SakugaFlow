@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.SakugaPost
 import com.example.ui.SakugaViewModel
+import com.example.ui.components.VerticalPostListSkeleton
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -195,12 +196,10 @@ fun PopularDetailScreen(
                 .padding(innerPadding)
         ) {
             if (isLoading && posts.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
+                VerticalPostListSkeleton(
+                    itemCount = 4,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                )
             } else if (!isLoading && posts.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),

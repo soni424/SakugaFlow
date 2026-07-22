@@ -30,6 +30,8 @@ import com.example.data.SakugaPost
 import com.example.data.SakugaTag
 import com.example.data.SakugaTagCategory
 import com.example.ui.SakugaViewModel
+import com.example.ui.components.HorizontalPostCarouselSkeleton
+import com.example.ui.components.TagCarouselSkeleton
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -393,14 +395,7 @@ fun ExploreVideoCarouselRow(
         }
 
         if (isLoading && posts.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(130.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp))
-            }
+            HorizontalPostCarouselSkeleton()
         } else {
             Row(
                 modifier = Modifier
@@ -462,14 +457,7 @@ fun ExploreTagCarouselRow(
         }
 
         if (isLoading && tags.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp))
-            }
+            TagCarouselSkeleton()
         } else {
             Row(
                 modifier = Modifier

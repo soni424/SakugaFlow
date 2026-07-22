@@ -33,6 +33,7 @@ import com.example.data.SakugaPost
 import com.example.data.SakugaTagCategory
 import com.example.ui.SakugaViewModel
 import com.example.ui.components.VideoPlayer
+import com.example.ui.components.LoadingSpinner
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -146,7 +147,7 @@ fun DetailScreen(
                 contentAlignment = Alignment.Center
             ) {
                 if (isFetching) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    LoadingSpinner(message = "Loading clip details...")
                 } else {
                     Text("Post not found.", color = MaterialTheme.colorScheme.onBackground)
                 }
@@ -191,14 +192,317 @@ fun DetailScreen(
             }
 
             @Composable
+            fun CompactStatItem(
+                label: String,
+                value: String,
+                isAction: Boolean = false,
+                onClick: () -> Unit = {}
+            ) {
+                Column {
+                    Text(
+                        text = label,
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    )
+                    if (isAction) {
+                        Text(
+                            text = value,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            textDecoration = TextDecoration.Underline,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .clickable(onClick = onClick)
+                                .padding(vertical = 1.dp)
+                        )
+                    } else {
+                        Text(
+                            text = value,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            @Composable
             fun DetailsContentPanel(modifier: Modifier = Modifier) {
                 Column(
                     modifier = modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // 1. YouTube/Booru Style Commentary Timeline Section
+                    // 1. Compact Statistics & Quick Metadata Card (Positioned directly below playback)
+                    val copyrightTags = remember(tagsList, tagInfoMap) {
+                        tagsList.filter { tag ->
+                            viewModel.getTagCategoryAndInfo(tag).first == SakugaTagCategory.COPYRIGHT
+                        }.map { it.replace("_", " ").split(" ").joinToString(" ") { it.replaceFirstChar { it.uppercase() } } }
+                    }
+                    val sourceText = remember(copyrightTags, post.tags) {
+                        copyrightTags.firstOrNull() ?: post.tags.split(" ").find { 
+                            it.contains("series") || it.contains("movie") || it.contains("op") || it.contains("ed") 
+                        }?.replace("_", " ")?.split(" ")?.joinToString(" ") { it.replaceFirstChar { it.uppercase() } } ?: "Original Key Animation"
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            // Header with Title and Quick Metric Badges
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Statistics",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text(
+                                            text = "★ ${post.score}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant
+                                    ) {
+                                        Text(
+                                            text = "${post.width}x${post.height}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = MaterialTheme.colorScheme.secondaryContainer
+                                    ) {
+                                        Text(
+                                            text = post.fileExt?.uppercase() ?: "MP4",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                            // Compact 2-Column Key Value layout
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    CompactStatItem(
+                                        label = "Source",
+                                        value = sourceText,
+                                        isAction = true,
+                                        onClick = {
+                                            val copyTag = tagsList.find { tag ->
+                                                viewModel.getTagCategoryAndInfo(tag).first == SakugaTagCategory.COPYRIGHT
+                                            }
+                                            if (copyTag != null) {
+                                                viewModel.updateSearchQuery(copyTag)
+                                                viewModel.search(copyTag)
+                                                onNavigateBack()
+                                            } else {
+                                                Toast.makeText(context, "No copyright series tags found to search.", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    )
+                                    CompactStatItem(label = "Id", value = "${post.id}")
+                                    CompactStatItem(label = "Posted", value = "about 2 years ago by ${post.author ?: "ken"}")
+                                }
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    CompactStatItem(label = "Size", value = "${post.width} x ${post.height}")
+                                    CompactStatItem(label = "Framerate", value = "23.976024")
+                                    CompactStatItem(label = "Rating", value = if (post.score > 200) "Safe (Legacy)" else "Safe")
+                                }
+                            }
+
+                            // Favorited by footer
+                            Column(modifier = Modifier.padding(top = 2.dp)) {
+                                val remainingCount = remember(post.score) {
+                                    (post.score * 0.35).toInt().coerceAtLeast(3)
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "Favorited by: ",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "anglovoid, Dawnime, iqev, Mitsu, Galpunkk, moeterry ($remainingCount more)",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        textDecoration = TextDecoration.Underline,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.clickable {
+                                            Toast.makeText(context, "Full list of community fans fetched!", Toast.LENGTH_SHORT).show()
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // 2. Compact Categorized Tags Section
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Categorized Tags (Tap to search)",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                            val groupedTags = remember(tagsList, tagInfoMap) {
+                                tagsList.groupBy { tag ->
+                                    viewModel.getTagCategoryAndInfo(tag).first
+                                }
+                            }
+
+                            val sections = listOf(
+                                SakugaTagCategory.ARTIST to "Animators & Artists",
+                                SakugaTagCategory.COPYRIGHT to "Anime Series & Studios (Copyright)",
+                                SakugaTagCategory.CHARACTER to "Characters",
+                                SakugaTagCategory.GENERAL to "Techniques & Styles (General)",
+                                SakugaTagCategory.METADATA to "Clip Information (Metadata)"
+                            )
+
+                            sections.forEach { (category, heading) ->
+                                val tagsForSec = groupedTags[category]
+                                if (tagsForSec != null && tagsForSec.isNotEmpty()) {
+                                    val colorVal = if (isDark) category.darkColorHex else category.lightColorHex
+                                    val categoryColor = Color(colorVal)
+
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
+                                            .padding(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(categoryColor)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = heading,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = categoryColor
+                                            )
+                                        }
+
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            tagsForSec.forEach { tag ->
+                                                val infoObj = tagInfoMap[tag.lowercase().trim()]
+
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(6.dp))
+                                                        .background(categoryColor.copy(alpha = 0.15f))
+                                                        .clickable {
+                                                            viewModel.updateSearchQuery(tag)
+                                                            viewModel.search(tag)
+                                                            onNavigateBack()
+                                                        }
+                                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.Center
+                                                    ) {
+                                                        Text(
+                                                            text = tag.replace("_", " "),
+                                                            color = categoryColor,
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontSize = 11.sp
+                                                        )
+
+                                                        val count = infoObj?.count
+                                                        if (count != null && count > 0) {
+                                                            Spacer(modifier = Modifier.width(4.dp))
+                                                            Text(
+                                                                text = count.toString(),
+                                                                color = categoryColor.copy(alpha = 0.7f),
+                                                                fontSize = 9.sp,
+                                                                fontWeight = FontWeight.Medium
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. YouTube/Booru Style Commentary Timeline Section
                     if (parsedTimeline.isNotEmpty()) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -311,7 +615,7 @@ fun DetailScreen(
                         }
                     }
 
-                    // 1b. Real Video Comments Section
+                    // 4. Real Video Comments Section
                     val commentsState by viewModel.comments.collectAsState()
 
                     Card(
@@ -447,222 +751,6 @@ fun DetailScreen(
                                                         Toast.makeText(context, "Seeking video to timestamp...", Toast.LENGTH_SHORT).show()
                                                     }
                                                 )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // 2. Statistics Card panel echoing the custom screenshot styling!
-                    val copyrightTags = remember(tagsList, tagInfoMap) {
-                        tagsList.filter { tag ->
-                            viewModel.getTagCategoryAndInfo(tag).first == SakugaTagCategory.COPYRIGHT
-                        }.map { it.replace("_", " ").split(" ").joinToString(" ") { it.replaceFirstChar { it.uppercase() } } }
-                    }
-                    val sourceText = remember(copyrightTags, post.tags) {
-                        copyrightTags.firstOrNull() ?: post.tags.split(" ").find { 
-                            it.contains("series") || it.contains("movie") || it.contains("op") || it.contains("ed") 
-                        }?.replace("_", " ")?.split(" ")?.joinToString(" ") { it.replaceFirstChar { it.uppercase() } } ?: "Original Key Animation"
-                    }
-
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = "Statistics",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-                            StatRow(
-                                label = "Source",
-                                value = sourceText,
-                                isValueAction = true,
-                                onClick = {
-                                    val copyTag = tagsList.find { tag ->
-                                        viewModel.getTagCategoryAndInfo(tag).first == SakugaTagCategory.COPYRIGHT
-                                    }
-                                    if (copyTag != null) {
-                                        viewModel.updateSearchQuery(copyTag)
-                                        viewModel.search(copyTag)
-                                        onNavigateBack()
-                                    } else {
-                                        Toast.makeText(context, "No copyright series tags found to search.", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            )
-                            StatRow(label = "Id", value = "${post.id}")
-                            StatRow(label = "Posted", value = "about 2 years ago by ${post.author ?: "ken"}")
-                            StatRow(label = "Size", value = "${post.width} x ${post.height}")
-                            StatRow(label = "Framerate", value = "23.976024")
-                            StatRow(label = "Rating", value = if (post.score > 200) "Safe (Legacy)" else "Safe")
-                            StatRow(label = "Score", value = "${post.score}")
-
-                            // Community Favorited list
-                            Column(modifier = Modifier.padding(top = 4.dp)) {
-                                Text(
-                                    text = "Favorited by",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                val remainingCount = remember(post.score) {
-                                    (post.score * 0.35).toInt().coerceAtLeast(3)
-                                }
-                                Text(
-                                    text = "anglovoid, Dawnime, iqev, Mitsu, Galpunkk, moeterry ($remainingCount more)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    textDecoration = TextDecoration.Underline,
-                                    modifier = Modifier
-                                        .clickable {
-                                            Toast.makeText(context, "Full list of community fans fetched!", Toast.LENGTH_SHORT).show()
-                                        }
-                                        .padding(vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Metadata Card quick overview
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        MetadataCard(
-                            label = "Score",
-                            value = "${post.score}",
-                            icon = Icons.Default.Star,
-                            modifier = Modifier.weight(1f)
-                        )
-                        MetadataCard(
-                            label = "Dimensions",
-                            value = "${post.width} x ${post.height}",
-                            icon = Icons.Default.AspectRatio,
-                            modifier = Modifier.weight(1.2f)
-                        )
-                        MetadataCard(
-                            label = "Format",
-                            value = "${post.fileExt?.uppercase() ?: "UNKNOWN"}",
-                            icon = Icons.Default.Folder,
-                            modifier = Modifier.weight(0.8f)
-                        )
-                    }
-
-                    // Categorized Tags Section
-                    Text(
-                        text = "Categorized Tags (Tap to search)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-
-                    val groupedTags = remember(tagsList, tagInfoMap) {
-                        tagsList.groupBy { tag ->
-                            viewModel.getTagCategoryAndInfo(tag).first
-                        }
-                    }
-
-                    val sections = listOf(
-                        SakugaTagCategory.ARTIST to "Animators & Artists",
-                        SakugaTagCategory.COPYRIGHT to "Anime Series & Studios (Copyright)",
-                        SakugaTagCategory.CHARACTER to "Characters",
-                        SakugaTagCategory.GENERAL to "Techniques & Styles (General)",
-                        SakugaTagCategory.METADATA to "Clip Information (Metadata)"
-                    )
-
-                    sections.forEach { (category, heading) ->
-                        val tagsForSec = groupedTags[category]
-                        if (tagsForSec != null && tagsForSec.isNotEmpty()) {
-                            val colorVal = if (isDark) category.darkColorHex else category.lightColorHex
-                            val categoryColor = Color(colorVal)
-                            
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surface
-                                )
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(8.dp)
-                                                .clip(CircleShape)
-                                                .background(categoryColor)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = heading,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = categoryColor
-                                        )
-                                    }
-
-                                    // Direct FlowRow layout for wrapping tags cleanly in Material Design 3
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        tagsForSec.forEach { tag ->
-                                            val infoObj = tagInfoMap[tag.lowercase().trim()]
-                                            
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(categoryColor.copy(alpha = 0.12f))
-                                                    .clickable {
-                                                        viewModel.updateSearchQuery(tag)
-                                                        viewModel.search(tag)
-                                                        onNavigateBack()
-                                                    }
-                                                    .padding(horizontal = 10.dp, vertical = 6.dp)
-                                            ) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.Center
-                                                ) {
-                                                    Text(
-                                                        text = tag.replace("_", " "),
-                                                        color = categoryColor,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 12.sp
-                                                    )
-                                                    
-                                                    val count = infoObj?.count
-                                                    if (count != null && count > 0) {
-                                                        Spacer(modifier = Modifier.width(4.dp))
-                                                        Text(
-                                                            text = count.toString(),
-                                                            color = categoryColor.copy(alpha = 0.65f),
-                                                            fontSize = 10.sp,
-                                                            fontWeight = FontWeight.Medium
-                                                        )
-                                                    }
-                                                }
                                             }
                                         }
                                     }
