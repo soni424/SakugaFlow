@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -201,13 +202,14 @@ fun DetailScreen(
                 Column {
                     Text(
                         text = label,
-                        fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        fontSize = 9.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        lineHeight = 11.sp
                     )
                     if (isAction) {
                         Text(
                             text = value,
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
                             textDecoration = TextDecoration.Underline,
@@ -215,12 +217,12 @@ fun DetailScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .clickable(onClick = onClick)
-                                .padding(vertical = 1.dp)
+                                .padding(vertical = 0.dp)
                         )
                     } else {
                         Text(
                             text = value,
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -232,11 +234,14 @@ fun DetailScreen(
 
             @Composable
             fun DetailsContentPanel(modifier: Modifier = Modifier) {
+                var isStatsExpanded by remember { mutableStateOf(false) }
+                var isTagsExpanded by remember { mutableStateOf(false) }
+
                 Column(
                     modifier = modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // 1. Compact Statistics & Quick Metadata Card (Positioned directly below playback)
                     val copyrightTags = remember(tagsList, tagInfoMap) {
@@ -252,245 +257,475 @@ fun DetailScreen(
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
                         )
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            // Header with Title and Quick Metric Badges
+                            // Header Row with Title, Badges/Summary & Expand Button
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { isStatsExpanded = !isStatsExpanded },
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "Statistics",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.weight(1f, fill = false)
+                                ) {
+                                    Text(
+                                        text = "Statistics",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (isStatsExpanded) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Surface(
+                                                shape = RoundedCornerShape(4.dp),
+                                                color = MaterialTheme.colorScheme.primaryContainer
+                                            ) {
+                                                Text(
+                                                    text = "★ ${post.score}",
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                                )
+                                            }
+                                            Surface(
+                                                shape = RoundedCornerShape(4.dp),
+                                                color = MaterialTheme.colorScheme.surfaceVariant
+                                            ) {
+                                                Text(
+                                                    text = "${post.width}x${post.height}",
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                                )
+                                            }
+                                            Surface(
+                                                shape = RoundedCornerShape(4.dp),
+                                                color = MaterialTheme.colorScheme.secondaryContainer
+                                            ) {
+                                                Text(
+                                                    text = post.fileExt?.uppercase() ?: "MP4",
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = if (isStatsExpanded) "Collapse" else "Tap to expand",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                    )
+                                    IconButton(
+                                        onClick = { isStatsExpanded = !isStatsExpanded },
+                                        modifier = Modifier.size(24.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isStatsExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                            contentDescription = if (isStatsExpanded) "Collapse statistics" else "Expand statistics",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (!isStatsExpanded) {
+                                // Single Line Horizontally Scrollable Super Compact Stats View
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Surface(
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                    ) {
+                                        Text(
+                                            text = "Src: $sourceText",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
                                         color = MaterialTheme.colorScheme.primaryContainer
                                     ) {
                                         Text(
                                             text = "★ ${post.score}",
-                                            fontSize = 11.sp,
+                                            fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
+
                                     Surface(
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(4.dp),
                                         color = MaterialTheme.colorScheme.surfaceVariant
                                     ) {
                                         Text(
                                             text = "${post.width}x${post.height}",
-                                            fontSize = 11.sp,
+                                            fontSize = 10.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
+
                                     Surface(
-                                        shape = RoundedCornerShape(6.dp),
+                                        shape = RoundedCornerShape(4.dp),
                                         color = MaterialTheme.colorScheme.secondaryContainer
                                     ) {
                                         Text(
                                             text = post.fileExt?.uppercase() ?: "MP4",
-                                            fontSize = 11.sp,
+                                            fontSize = 10.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
+
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                                    ) {
+                                        Text(
+                                            text = "ID: ${post.id}",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                                    ) {
+                                        Text(
+                                            text = if (post.score > 200) "Safe (Legacy)" else "Safe",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
                                 }
-                            }
+                            } else {
+                                // Full Expanded View
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                            // Compact 2-Column Key Value layout
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                // Compact 2-Column Key Value layout
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    CompactStatItem(
-                                        label = "Source",
-                                        value = sourceText,
-                                        isAction = true,
-                                        onClick = {
-                                            val copyTag = tagsList.find { tag ->
-                                                viewModel.getTagCategoryAndInfo(tag).first == SakugaTagCategory.COPYRIGHT
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        CompactStatItem(
+                                            label = "Source",
+                                            value = sourceText,
+                                            isAction = true,
+                                            onClick = {
+                                                val copyTag = tagsList.find { tag ->
+                                                    viewModel.getTagCategoryAndInfo(tag).first == SakugaTagCategory.COPYRIGHT
+                                                }
+                                                if (copyTag != null) {
+                                                    viewModel.updateSearchQuery(copyTag)
+                                                    viewModel.search(copyTag)
+                                                    onNavigateBack()
+                                                } else {
+                                                    Toast.makeText(context, "No copyright series tags found to search.", Toast.LENGTH_SHORT).show()
+                                                }
                                             }
-                                            if (copyTag != null) {
-                                                viewModel.updateSearchQuery(copyTag)
-                                                viewModel.search(copyTag)
-                                                onNavigateBack()
-                                            } else {
-                                                Toast.makeText(context, "No copyright series tags found to search.", Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
-                                    )
-                                    CompactStatItem(label = "Id", value = "${post.id}")
-                                    CompactStatItem(label = "Posted", value = "about 2 years ago by ${post.author ?: "ken"}")
+                                        )
+                                        CompactStatItem(label = "Id", value = "${post.id}")
+                                        CompactStatItem(label = "Posted", value = "about 2 years ago by ${post.author ?: "ken"}")
+                                    }
+
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        CompactStatItem(label = "Size", value = "${post.width} x ${post.height}")
+                                        CompactStatItem(label = "Framerate", value = "23.976024")
+                                        CompactStatItem(label = "Rating", value = if (post.score > 200) "Safe (Legacy)" else "Safe")
+                                    }
                                 }
 
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    CompactStatItem(label = "Size", value = "${post.width} x ${post.height}")
-                                    CompactStatItem(label = "Framerate", value = "23.976024")
-                                    CompactStatItem(label = "Rating", value = if (post.score > 200) "Safe (Legacy)" else "Safe")
-                                }
-                            }
-
-                            // Favorited by footer
-                            Column(modifier = Modifier.padding(top = 2.dp)) {
-                                val remainingCount = remember(post.score) {
-                                    (post.score * 0.35).toInt().coerceAtLeast(3)
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "Favorited by: ",
-                                        fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = "anglovoid, Dawnime, iqev, Mitsu, Galpunkk, moeterry ($remainingCount more)",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        textDecoration = TextDecoration.Underline,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.clickable {
-                                            Toast.makeText(context, "Full list of community fans fetched!", Toast.LENGTH_SHORT).show()
-                                        }
-                                    )
+                                // Favorited by footer
+                                Column(modifier = Modifier.padding(top = 1.dp)) {
+                                    val remainingCount = remember(post.score) {
+                                        (post.score * 0.35).toInt().coerceAtLeast(3)
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "Favorited by: ",
+                                            fontSize = 10.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = "anglovoid, Dawnime, iqev, Mitsu, Galpunkk, moeterry ($remainingCount more)",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            textDecoration = TextDecoration.Underline,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.clickable {
+                                                Toast.makeText(context, "Full list of community fans fetched!", Toast.LENGTH_SHORT).show()
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // 2. Compact Categorized Tags Section
+                    // 2. Super Compact Categorized Tags Section (Single Line Scrollable by default with expand button)
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
                         )
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
-                                text = "Categorized Tags (Tap to search)",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            // Header Row with Title, Count badge & Down/Up Toggle Button
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { isTagsExpanded = !isTagsExpanded },
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "Categorized Tags",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                    ) {
+                                        Text(
+                                            text = "${tagsList.size}",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
 
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                            val groupedTags = remember(tagsList, tagInfoMap) {
-                                tagsList.groupBy { tag ->
-                                    viewModel.getTagCategoryAndInfo(tag).first
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = if (isTagsExpanded) "Collapse" else "Tap to expand",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                    )
+                                    IconButton(
+                                        onClick = { isTagsExpanded = !isTagsExpanded },
+                                        modifier = Modifier.size(24.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isTagsExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                            contentDescription = if (isTagsExpanded) "Collapse tags" else "Expand tags",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
                             }
 
-                            val sections = listOf(
-                                SakugaTagCategory.ARTIST to "Animators & Artists",
-                                SakugaTagCategory.COPYRIGHT to "Anime Series & Studios (Copyright)",
-                                SakugaTagCategory.CHARACTER to "Characters",
-                                SakugaTagCategory.GENERAL to "Techniques & Styles (General)",
-                                SakugaTagCategory.METADATA to "Clip Information (Metadata)"
-                            )
+                            if (!isTagsExpanded) {
+                                // Single Line Horizontally Scrollable Super Compact View
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    tagsList.forEach { tag ->
+                                        val (category, _) = viewModel.getTagCategoryAndInfo(tag)
+                                        val infoObj = tagInfoMap[tag.lowercase().trim()]
+                                        val colorVal = if (isDark) category.darkColorHex else category.lightColorHex
+                                        val categoryColor = Color(colorVal)
 
-                            sections.forEach { (category, heading) ->
-                                val tagsForSec = groupedTags[category]
-                                if (tagsForSec != null && tagsForSec.isNotEmpty()) {
-                                    val colorVal = if (isDark) category.darkColorHex else category.lightColorHex
-                                    val categoryColor = Color(colorVal)
-
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f))
-                                            .padding(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            modifier = Modifier.fillMaxWidth()
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(5.dp))
+                                                .background(categoryColor.copy(alpha = 0.15f))
+                                                .clickable {
+                                                    viewModel.updateSearchQuery(tag)
+                                                    viewModel.search(tag)
+                                                    onNavigateBack()
+                                                }
+                                                .padding(horizontal = 6.dp, vertical = 3.dp)
                                         ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(7.dp)
-                                                    .clip(CircleShape)
-                                                    .background(categoryColor)
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(
-                                                text = heading,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                color = categoryColor
-                                            )
-                                        }
-
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                            verticalArrangement = Arrangement.spacedBy(5.dp),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            tagsForSec.forEach { tag ->
-                                                val infoObj = tagInfoMap[tag.lowercase().trim()]
-
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.Center
+                                            ) {
                                                 Box(
                                                     modifier = Modifier
-                                                        .clip(RoundedCornerShape(6.dp))
-                                                        .background(categoryColor.copy(alpha = 0.15f))
-                                                        .clickable {
-                                                            viewModel.updateSearchQuery(tag)
-                                                            viewModel.search(tag)
-                                                            onNavigateBack()
-                                                        }
-                                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                                ) {
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.Center
-                                                    ) {
-                                                        Text(
-                                                            text = tag.replace("_", " "),
-                                                            color = categoryColor,
-                                                            fontWeight = FontWeight.Bold,
-                                                            fontSize = 11.sp
-                                                        )
+                                                        .size(5.dp)
+                                                        .clip(CircleShape)
+                                                        .background(categoryColor)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(
+                                                    text = tag.replace("_", " "),
+                                                    color = categoryColor,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontSize = 10.5.sp
+                                                )
 
-                                                        val count = infoObj?.count
-                                                        if (count != null && count > 0) {
-                                                            Spacer(modifier = Modifier.width(4.dp))
+                                                val count = infoObj?.count
+                                                if (count != null && count > 0) {
+                                                    Spacer(modifier = Modifier.width(3.dp))
+                                                    Text(
+                                                        text = count.toString(),
+                                                        color = categoryColor.copy(alpha = 0.7f),
+                                                        fontSize = 8.5.sp,
+                                                        fontWeight = FontWeight.Medium
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                // Full Expanded View
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+                                val groupedTags = remember(tagsList, tagInfoMap) {
+                                    tagsList.groupBy { tag ->
+                                        viewModel.getTagCategoryAndInfo(tag).first
+                                    }
+                                }
+
+                                val sections = listOf(
+                                    SakugaTagCategory.ARTIST to "Animators & Artists",
+                                    SakugaTagCategory.COPYRIGHT to "Anime Series & Studios (Copyright)",
+                                    SakugaTagCategory.CHARACTER to "Characters",
+                                    SakugaTagCategory.GENERAL to "Techniques & Styles (General)",
+                                    SakugaTagCategory.METADATA to "Clip Information (Metadata)"
+                                )
+
+                                sections.forEach { (category, heading) ->
+                                    val tagsForSec = groupedTags[category]
+                                    if (tagsForSec != null && tagsForSec.isNotEmpty()) {
+                                        val colorVal = if (isDark) category.darkColorHex else category.lightColorHex
+                                        val categoryColor = Color(colorVal)
+
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.padding(top = 2.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(6.dp)
+                                                        .clip(CircleShape)
+                                                        .background(categoryColor)
+                                                )
+                                                Spacer(modifier = Modifier.width(5.dp))
+                                                Text(
+                                                    text = heading,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = categoryColor
+                                                )
+                                            }
+
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                tagsForSec.forEach { tag ->
+                                                    val infoObj = tagInfoMap[tag.lowercase().trim()]
+
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(5.dp))
+                                                            .background(categoryColor.copy(alpha = 0.15f))
+                                                            .clickable {
+                                                                viewModel.updateSearchQuery(tag)
+                                                                viewModel.search(tag)
+                                                                onNavigateBack()
+                                                            }
+                                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    ) {
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.Center
+                                                        ) {
                                                             Text(
-                                                                text = count.toString(),
-                                                                color = categoryColor.copy(alpha = 0.7f),
-                                                                fontSize = 9.sp,
-                                                                fontWeight = FontWeight.Medium
+                                                                text = tag.replace("_", " "),
+                                                                color = categoryColor,
+                                                                fontWeight = FontWeight.Bold,
+                                                                fontSize = 10.5.sp
                                                             )
+
+                                                            val count = infoObj?.count
+                                                            if (count != null && count > 0) {
+                                                                Spacer(modifier = Modifier.width(3.dp))
+                                                                Text(
+                                                                    text = count.toString(),
+                                                                    color = categoryColor.copy(alpha = 0.7f),
+                                                                    fontSize = 8.5.sp,
+                                                                    fontWeight = FontWeight.Medium
+                                                                )
+                                                            }
                                                         }
                                                     }
                                                 }
