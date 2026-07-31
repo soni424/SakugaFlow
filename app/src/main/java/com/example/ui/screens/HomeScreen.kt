@@ -57,11 +57,16 @@ fun HomeScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        val isWide = maxWidth >= 720.dp
-        if (isWide) {
-            TabletHomeScreen(viewModel, onNavigateToSaved, onPostClick)
-        } else {
-            MobileHomeScreen(viewModel, onNavigateToSaved, onPostClick)
+        // Responsive breakpoints for different device sizes
+        // Compact: phones (< 600dp), Medium: small tablets (600-899dp), Expanded: large tablets/desktops (>= 900dp)
+        val isCompact = maxWidth < 600.dp
+        val isMedium = maxWidth >= 600.dp && maxWidth < 900.dp
+        val isExpanded = maxWidth >= 900.dp
+        
+        when {
+            isExpanded -> TabletHomeScreen(viewModel, onNavigateToSaved, onPostClick, columns = GridCells.Fixed(4))
+            isMedium -> TabletHomeScreen(viewModel, onNavigateToSaved, onPostClick, columns = GridCells.Fixed(3))
+            else -> MobileHomeScreen(viewModel, onNavigateToSaved, onPostClick)
         }
     }
 }
@@ -103,8 +108,9 @@ fun MobileHomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
-        // Search Bar Area
+        // Search Bar Area with improved touch targets
         val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
         var isSearchFocused by remember { mutableStateOf(false) }
@@ -113,80 +119,125 @@ fun MobileHomeScreen(
         val popularTags by viewModel.popularTags.collectAsState()
         val selectedTags by viewModel.selectedTags.collectAsState()
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        // Enhanced Search Bar with better visual hierarchy
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp),
+            tonalElevation = 2.dp
         ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { viewModel.updateSearchQuery(it) },
-                modifier = Modifier
-                    .weight(1f)
-                    .onFocusChanged { isSearchFocused = it.isFocused }
-                    .testTag("search_bar_input"),
-                placeholder = { Text("Search", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                trailingIcon = { 
-                    if (searchQuery.isNotEmpty() || selectedTags.isNotEmpty()) {
-                        IconButton(
-                            onClick = { 
-                                viewModel.updateSearchQuery("")
-                                viewModel.clearSelectedTags()
-                                viewModel.search("") 
-                                keyboardController?.hide()
-                                focusManager.clearFocus()
-                            },
-                            modifier = Modifier.testTag("clear_search_button")
-                        ) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    } 
-                },
-                singleLine = true,
-                shape = CircleShape,
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedBorderColor = Color.Transparent,
-                    focusedBorderColor = Color.Transparent,
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { 
-                    val q = searchQuery.trim()
-                    if (q.isNotEmpty()) {
-                        val words = q.split("\\s+".toRegex()).filter { it.isNotEmpty() }
-                        val tags = words.filter { !it.contains(":") && !it.contains("*") }
-                        val coalescedTags = com.example.data.TagClassifier.coalesceSearchWords(tags)
-                        coalescedTags.forEach { tag ->
-                            viewModel.addSelectedTag(tag)
-                        }
-                        val filters = words.filter { it.contains(":") || it.contains("*") }
-                        viewModel.updateSearchQuery(filters.joinToString(" "))
-                    }
-                    isSearchFocused = false
-                    keyboardController?.hide()
-                    focusManager.clearFocus()
-                })
-            )
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            IconButton(
-                onClick = { expandedFilters = !expandedFilters },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = if (expandedFilters) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                ),
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("toggle_filters_button")
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.FilterList,
-                    contentDescription = "Toggle Filters",
-                    tint = if (expandedFilters) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { viewModel.updateSearchQuery(it) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .onFocusChanged { isSearchFocused = it.isFocused }
+                            .testTag("search_bar_input"),
+                        placeholder = { Text("Search tags, artists...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        leadingIcon = { 
+                            Icon(
+                                Icons.Default.Search, 
+                                contentDescription = null, 
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(24.dp)
+                            ) 
+                        },
+                        trailingIcon = { 
+                            if (searchQuery.isNotEmpty() || selectedTags.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { 
+                                        viewModel.updateSearchQuery("")
+                                        viewModel.clearSelectedTags()
+                                        viewModel.search("") 
+                                        keyboardController?.hide()
+                                        focusManager.clearFocus()
+                                    },
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .testTag("clear_search_button")
+                                ) {
+                                    Icon(Icons.Default.Clear, contentDescription = "Clear", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            } 
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(28.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { 
+                            val q = searchQuery.trim()
+                            if (q.isNotEmpty()) {
+                                val words = q.split("\\s+".toRegex()).filter { it.isNotEmpty() }
+                                val tags = words.filter { !it.contains(":") && !it.contains("*") }
+                                val coalescedTags = com.example.data.TagClassifier.coalesceSearchWords(tags)
+                                coalescedTags.forEach { tag ->
+                                    viewModel.addSelectedTag(tag)
+                                }
+                                val filters = words.filter { it.contains(":") || it.contains("*") }
+                                viewModel.updateSearchQuery(filters.joinToString(" "))
+                            }
+                            isSearchFocused = false
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
+                        })
+                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Filter button with enhanced visual feedback
+                    FilledIconButton(
+                        onClick = { expandedFilters = !expandedFilters },
+                        colors = FilledIconButtonDefaults.iconButtonColors(
+                            containerColor = if (expandedFilters) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer
+                        ),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("toggle_filters_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FilterList,
+                            contentDescription = "Toggle Filters",
+                            tint = if (expandedFilters) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+                
+                // Quick access saved button
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        onClick = onNavigateToSaved,
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.PlayCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            "Saved Feed",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
             }
         }
 
@@ -468,14 +519,14 @@ fun MobileHomeScreen(
 
                 if (isLoading && posts.isEmpty()) {
                     PostGridSkeleton(
-                        columns = GridCells.Fixed(2),
+                        columns = GridCells.Adaptive(minSize = 160.dp),
                         itemCount = 6,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     )
                 } else {
                     LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        columns = GridCells.Adaptive(minSize = 160.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()
@@ -949,7 +1000,8 @@ fun FilterDropdown(
 fun TabletHomeScreen(
     viewModel: SakugaViewModel,
     onNavigateToSaved: () -> Unit,
-    onPostClick: (SakugaPost) -> Unit
+    onPostClick: (SakugaPost) -> Unit,
+    columns: GridCells = GridCells.Adaptive(minSize = 210.dp)
 ) {
     val searchQuery by viewModel.searchQuery.collectAsState()
     val posts by viewModel.posts.collectAsState()
@@ -994,30 +1046,51 @@ fun TabletHomeScreen(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
-        // Left Panel: Search & Filter sidebar
+        // Left Panel: Search & Filter sidebar with responsive width
+        val sidebarWidth = if (columns.toString().contains("Fixed(4)")) 360.dp else 320.dp
+        
         Surface(
             modifier = Modifier
-                .width(320.dp)
+                .width(sidebarWidth)
                 .fillMaxHeight(),
-            color = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
-            tonalElevation = 1.dp
+            color = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp),
+            tonalElevation = 2.dp,
+            shadowElevation = 4.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(16.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = "Sakuga Board",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
+                // Enhanced header with better visual hierarchy
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Sakuga Board",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    
+                    // Quick saved feed button in sidebar header
+                    IconButton(
+                        onClick = onNavigateToSaved,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.PlayCircle,
+                            contentDescription = "Saved Feed",
+                            tint = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                }
 
-                // Search Box
+                // Enhanced Search Box with better focus state
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { viewModel.updateSearchQuery(it) },
@@ -1026,7 +1099,14 @@ fun TabletHomeScreen(
                         .onFocusChanged { isSearchFocused = it.isFocused }
                         .testTag("search_bar_input_tablet"),
                     placeholder = { Text("Search tags, artists...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    leadingIcon = { 
+                        Icon(
+                            Icons.Default.Search, 
+                            contentDescription = null, 
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        ) 
+                    },
                     trailingIcon = { 
                         if (searchQuery.isNotEmpty() || selectedTags.isNotEmpty()) {
                             IconButton(
@@ -1434,16 +1514,16 @@ fun TabletHomeScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // C: Grid content
+            // C: Grid content with responsive columns
             if (isLoading && posts.isEmpty()) {
                 PostGridSkeleton(
-                    columns = GridCells.Adaptive(minSize = 210.dp),
+                    columns = columns,
                     itemCount = 8,
                     contentPadding = PaddingValues(bottom = 16.dp)
                 )
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 210.dp), // Auto columns based on viewport density
+                    columns = columns,
                     contentPadding = PaddingValues(bottom = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
