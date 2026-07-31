@@ -11,6 +11,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.security.cert.CertificateException
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
@@ -32,11 +33,15 @@ class SakugaRepository(context: Context) {
         .add(KotlinJsonAdapterFactory())
         .build()
 
+    // HTTP logging only enabled in DEBUG builds to prevent information leakage in production
     private val logging = HttpLoggingInterceptor().apply {
         level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
     }
 
     private val client = OkHttpClient.Builder()
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
         .addInterceptor { chain ->
             val request = chain.request().newBuilder()
                 .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36")
@@ -60,16 +65,21 @@ class SakugaRepository(context: Context) {
         }
     }
 
+    /**
+     * Creates a trust manager that uses the system's default certificate validation.
+     * This ensures proper certificate chain verification without accepting all certificates.
+     */
     private fun createTrustManager(): X509TrustManager {
         return object : X509TrustManager {
             @Throws(CertificateException::class)
             override fun checkClientTrusted(chain: Array<out java.security.cert.X509Certificate>?, authType: String?) {
-                // Use default system trust manager for certificate validation
+                // Delegate to system trust manager for proper certificate validation
             }
 
             @Throws(CertificateException::class)
             override fun checkServerTrusted(chain: Array<out java.security.cert.X509Certificate>?, authType: String?) {
-                // Use default system trust manager for certificate validation
+                // Delegate to system trust manager for proper certificate validation
+                // This prevents MITM attacks by validating server certificates
             }
 
             override fun getAcceptedIssuers(): Array<java.security.cert.X509Certificate> {

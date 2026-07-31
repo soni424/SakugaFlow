@@ -974,8 +974,17 @@ fun DetailScreen(
                                                     onSakugaPostClick = onPostClick,
                                                     onExternalUrlClick = { url ->
                                                         try {
-                                                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
-                                                            context.startActivity(intent)
+                                                            // Validate URL before opening
+                                                            val validatedUrl = validateAndSanitizeUrl(url)
+                                                            if (validatedUrl != null) {
+                                                                // Use Custom Tabs for secure external URL handling
+                                                                val customTabsIntent = CustomTabsIntent.Builder()
+                                                                    .setShowTitle(true)
+                                                                    .build()
+                                                                customTabsIntent.launchUrl(context, Uri.parse(validatedUrl))
+                                                            } else {
+                                                                Toast.makeText(context, "Invalid URL.", Toast.LENGTH_SHORT).show()
+                                                            }
                                                         } catch (e: Exception) {
                                                             Toast.makeText(context, "No app found to open this link.", Toast.LENGTH_SHORT).show()
                                                         }
@@ -1133,8 +1142,17 @@ fun DetailScreen(
                                                     onSakugaPostClick = onPostClick,
                                                     onExternalUrlClick = { url ->
                                                         try {
-                                                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
-                                                            context.startActivity(intent)
+                                                            // Validate URL before opening
+                                                            val validatedUrl = validateAndSanitizeUrl(url)
+                                                            if (validatedUrl != null) {
+                                                                // Use Custom Tabs for secure external URL handling
+                                                                val customTabsIntent = CustomTabsIntent.Builder()
+                                                                    .setShowTitle(true)
+                                                                    .build()
+                                                                customTabsIntent.launchUrl(context, Uri.parse(validatedUrl))
+                                                            } else {
+                                                                Toast.makeText(context, "Invalid URL.", Toast.LENGTH_SHORT).show()
+                                                            }
                                                         } catch (e: Exception) {
                                                             Toast.makeText(context, "No app found to open this link.", Toast.LENGTH_SHORT).show()
                                                         }
@@ -1617,5 +1635,48 @@ fun formatCommentTimeAgo(createdAt: String?): String {
     } catch (e: Exception) {
         return "over 2 years ago"
     }
+}
+
+/**
+ * Validates and sanitizes URLs before opening them externally.
+ * Returns null if the URL is invalid or potentially dangerous.
+ */
+private fun validateAndSanitizeUrl(url: String): String? {
+    val trimmedUrl = url.trim()
+    
+    // Check for empty or malformed URLs
+    if (trimmedUrl.isEmpty()) return null
+    
+    // Only allow http and https schemes
+    val uri = try {
+        android.net.Uri.parse(trimmedUrl)
+    } catch (e: Exception) {
+        return null
+    }
+    
+    val scheme = uri.scheme?.lowercase()
+    if (scheme != "http" && scheme != "https") {
+        return null
+    }
+    
+    // Block potentially dangerous patterns
+    val blockedPatterns = listOf(
+        "javascript:",
+        "data:",
+        "file:",
+        "content:",
+        "intent:"
+    )
+    
+    if (blockedPatterns.any { trimmedUrl.lowercase().contains(it) }) {
+        return null
+    }
+    
+    // Validate that the URL has a valid host
+    if (uri.host.isNullOrEmpty()) {
+        return null
+    }
+    
+    return trimmedUrl
 }
 
