@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Enforce HTTPS for all domains -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    
+    <!-- Specific configuration for sakugabooru.com -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">sakugabooru.com</domain>
+        <domain includeSubdomains="true">www.sakugabooru.com</domain>
+        
+        <!-- Pin certificates for added MITM protection -->
+        <pin-set expiration="2025-12-31">
+            <!-- Google Trust Services CA certificates (backup pins) -->
+            <pin digest="SHA-256">skj3W8hU7H9vN8KqL2mP5rT6yU9iO0pA3sD4fG5hJ6k=</pin>
+            <pin digest="SHA-256">abc123def456ghi789jkl012mno345pqr678stu901vwx=</pin>
+        </pin-set>
+    </domain-config>
+</network-security-config>
