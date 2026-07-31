@@ -103,6 +103,11 @@ class SakugaViewModel(application: Application) : AndroidViewModel(application) 
     val playbackQuality = MutableStateFlow(prefs.getString("playback_quality", "High") ?: "High")
     val autoplay = MutableStateFlow(prefs.getBoolean("autoplay", true))
     val themeMode = MutableStateFlow(prefs.getString("theme_mode", "system") ?: "system")
+    val gridDensity = MutableStateFlow(prefs.getString("grid_density", "comfortable") ?: "comfortable")
+    val dataSaverMode = MutableStateFlow(prefs.getBoolean("data_saver_mode", false))
+    val notificationsEnabled = MutableStateFlow(prefs.getBoolean("notifications_enabled", true))
+    val autoDownloadWifi = MutableStateFlow(prefs.getBoolean("auto_download_wifi", false))
+    val languagePref = MutableStateFlow(prefs.getString("language_pref", "system") ?: "system")
 
     val savedPosts: StateFlow<List<SakugaPost>> = repository.savedPosts.stateIn(
         scope = viewModelScope,
@@ -177,6 +182,31 @@ class SakugaViewModel(application: Application) : AndroidViewModel(application) 
     fun updateThemeMode(mode: String) {
         themeMode.value = mode
         prefs.edit().putString("theme_mode", mode).apply()
+    }
+
+    fun updateGridDensity(density: String) {
+        gridDensity.value = density
+        prefs.edit().putString("grid_density", density).apply()
+    }
+
+    fun toggleDataSaverMode(enabled: Boolean) {
+        dataSaverMode.value = enabled
+        prefs.edit().putBoolean("data_saver_mode", enabled).apply()
+    }
+
+    fun toggleNotifications(enabled: Boolean) {
+        notificationsEnabled.value = enabled
+        prefs.edit().putBoolean("notifications_enabled", enabled).apply()
+    }
+
+    fun toggleAutoDownloadWifi(enabled: Boolean) {
+        autoDownloadWifi.value = enabled
+        prefs.edit().putBoolean("auto_download_wifi", enabled).apply()
+    }
+
+    fun updateLanguagePref(language: String) {
+        languagePref.value = language
+        prefs.edit().putString("language_pref", language).apply()
     }
 
     fun getAppCacheSize(): String {

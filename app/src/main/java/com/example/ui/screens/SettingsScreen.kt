@@ -40,10 +40,17 @@ fun SettingsScreen(
     val quality by viewModel.playbackQuality.collectAsState()
     val autoplay by viewModel.autoplay.collectAsState()
     val themeMode by viewModel.themeMode.collectAsState()
+    val gridDensity by viewModel.gridDensity.collectAsState()
+    val dataSaverMode by viewModel.dataSaverMode.collectAsState()
+    val notificationsEnabled by viewModel.notificationsEnabled.collectAsState()
+    val autoDownloadWifi by viewModel.autoDownloadWifi.collectAsState()
+    val languagePref by viewModel.languagePref.collectAsState()
     
     var cacheSize by remember { mutableStateOf(viewModel.getAppCacheSize()) }
     var qualityExpanded by remember { mutableStateOf(false) }
     var themeExpanded by remember { mutableStateOf(false) }
+    var densityExpanded by remember { mutableStateOf(false) }
+    var languageExpanded by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -213,6 +220,142 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Theme Mode", style = MaterialTheme.typography.bodyLarge)
+                            Text("Select app shade visual model", style = MaterialTheme.typography.labelMedium)
+                        }
+                        Box {
+                            Button(
+                                onClick = { themeExpanded = true },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            ) {
+                                Text(themeMode.replaceFirstChar { it.uppercase() })
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                            }
+                            DropdownMenu(
+                                expanded = themeExpanded,
+                                onDismissRequest = { themeExpanded = false }
+                            ) {
+                                listOf("system", "dark", "light").forEach { mode ->
+                                    DropdownMenuItem(
+                                        text = { Text(mode.replaceFirstChar { it.uppercase() }) },
+                                        onClick = {
+                                            viewModel.updateThemeMode(mode)
+                                            themeExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Grid Density", style = MaterialTheme.typography.bodyLarge)
+                            Text("Adjust post grid compactness", style = MaterialTheme.typography.labelMedium)
+                        }
+                        Box {
+                            Button(
+                                onClick = { densityExpanded = true },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            ) {
+                                Text(gridDensity.replaceFirstChar { it.uppercase() })
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                            }
+                            DropdownMenu(
+                                expanded = densityExpanded,
+                                onDismissRequest = { densityExpanded = false }
+                            ) {
+                                listOf("compact", "comfortable", "spacious").forEach { density ->
+                                    DropdownMenuItem(
+                                        text = { Text(density.replaceFirstChar { it.uppercase() }) },
+                                        onClick = {
+                                            viewModel.updateGridDensity(density)
+                                            densityExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // --- DATA & CONNECTIVITY ---
+            Text(
+                text = "Data & Connectivity",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Data Saver Mode", style = MaterialTheme.typography.bodyLarge)
+                            Text("Reduce data usage by lowering image quality", style = MaterialTheme.typography.labelMedium)
+                        }
+                        Switch(
+                            checked = dataSaverMode,
+                            onCheckedChange = { viewModel.toggleDataSaverMode(it) }
+                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Auto-download on Wi-Fi", style = MaterialTheme.typography.bodyLarge)
+                            Text("Download content automatically when on Wi-Fi", style = MaterialTheme.typography.labelMedium)
+                        }
+                        Switch(
+                            checked = autoDownloadWifi,
+                            onCheckedChange = { viewModel.toggleAutoDownloadWifi(it) }
+                        )
+                    }
+                }
+            }
+
+            // --- NOTIFICATIONS ---
+            Text(
+                text = "Notifications",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -221,30 +364,58 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text("Theme Mode", style = MaterialTheme.typography.bodyLarge)
-                        Text("Select app shade visual model", style = MaterialTheme.typography.labelMedium)
+                        Text("Enable Notifications", style = MaterialTheme.typography.bodyLarge)
+                        Text("Receive updates and alerts", style = MaterialTheme.typography.labelMedium)
+                    }
+                    Switch(
+                        checked = notificationsEnabled,
+                        onCheckedChange = { viewModel.toggleNotifications(it) }
+                    )
+                }
+            }
+
+            // --- LANGUAGE ---
+            Text(
+                text = "Language",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("App Language", style = MaterialTheme.typography.bodyLarge)
+                        Text("Choose your preferred language", style = MaterialTheme.typography.labelMedium)
                     }
                     Box {
                         Button(
-                            onClick = { themeExpanded = true },
+                            onClick = { languageExpanded = true },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         ) {
-                            Text(themeMode.replaceFirstChar { it.uppercase() })
+                            Text(languagePref.replaceFirstChar { it.uppercase() })
                             Icon(Icons.Default.ArrowDropDown, contentDescription = null)
                         }
                         DropdownMenu(
-                            expanded = themeExpanded,
-                            onDismissRequest = { themeExpanded = false }
+                            expanded = languageExpanded,
+                            onDismissRequest = { languageExpanded = false }
                         ) {
-                            listOf("system", "dark", "light").forEach { mode ->
+                            listOf("system", "english", "japanese", "chinese", "korean").forEach { lang ->
                                 DropdownMenuItem(
-                                    text = { Text(mode.replaceFirstChar { it.uppercase() }) },
+                                    text = { Text(lang.replaceFirstChar { it.uppercase() }) },
                                     onClick = {
-                                        viewModel.updateThemeMode(mode)
-                                        themeExpanded = false
+                                        viewModel.updateLanguagePref(lang)
+                                        languageExpanded = false
                                     }
                                 )
                             }
