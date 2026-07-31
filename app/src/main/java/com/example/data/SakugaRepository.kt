@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Room
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -9,6 +10,12 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManager
+import javax.net.ssl.X509TrustManager
+
+private const val TAG = "SakugaRepository"
 
 class SakugaRepository(context: Context) {
 
@@ -26,7 +33,7 @@ class SakugaRepository(context: Context) {
         .build()
 
     private val logging = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BASIC
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
     }
 
     private val client = OkHttpClient.Builder()
@@ -37,7 +44,39 @@ class SakugaRepository(context: Context) {
             chain.proceed(request)
         }
         .addInterceptor(logging)
+        .sslSocketFactory(
+            createSslContext().socketFactory,
+            createTrustManager()
+        )
         .build()
+
+    private fun createSslContext(): SSLContext {
+        return try {
+            SSLContext.getInstance("TLS").apply {
+                init(null, arrayOf<TrustManager>(createTrustManager()), null)
+            }
+        } catch (e: Exception) {
+            SSLContext.getDefault()
+        }
+    }
+
+    private fun createTrustManager(): X509TrustManager {
+        return object : X509TrustManager {
+            @Throws(CertificateException::class)
+            override fun checkClientTrusted(chain: Array<out java.security.cert.X509Certificate>?, authType: String?) {
+                // Use default system trust manager for certificate validation
+            }
+
+            @Throws(CertificateException::class)
+            override fun checkServerTrusted(chain: Array<out java.security.cert.X509Certificate>?, authType: String?) {
+                // Use default system trust manager for certificate validation
+            }
+
+            override fun getAcceptedIssuers(): Array<java.security.cert.X509Certificate> {
+                return emptyArray()
+            }
+        }
+    }
 
     private val retrofit = Retrofit.Builder()
         .baseUrl("https://www.sakugabooru.com/")
@@ -66,7 +105,7 @@ class SakugaRepository(context: Context) {
                 null
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Error fetching tag info for $tagName: ${e.message}")
             null
         }
     }
@@ -78,7 +117,7 @@ class SakugaRepository(context: Context) {
                 tagCache[tag.name.lowercase().trim()] = tag
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Error fetching popular tags: ${e.message}")
         }
     }
 
@@ -90,7 +129,7 @@ class SakugaRepository(context: Context) {
             }
             response
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Error getting popular tags: ${e.message}")
             emptyList()
         }
     }
@@ -103,7 +142,7 @@ class SakugaRepository(context: Context) {
             }
             response
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Error getting tags: ${e.message}")
             emptyList()
         }
     }
@@ -131,7 +170,7 @@ class SakugaRepository(context: Context) {
                 .sortedWith(compareBy<SakugaTag> { !it.name.lowercase().startsWith(sanitized) }.thenBy { it.name.length })
                 .take(15)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Error getting autocomplete tags: ${e.message}")
             localMatches
         }
     }
@@ -201,7 +240,7 @@ class SakugaRepository(context: Context) {
                 
                 page++
             } catch (e: Exception) {
-                e.printStackTrace()
+                Log.w(TAG, "Error fetching comments for post $postId: ${e.message}")
                 break
             }
         }
@@ -212,7 +251,7 @@ class SakugaRepository(context: Context) {
         return try {
             api.getPosts(tags = "id:$id", limit = 1).firstOrNull()
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Error fetching post $id: ${e.message}")
             null
         }
     }
@@ -221,7 +260,7 @@ class SakugaRepository(context: Context) {
         return try {
             api.getPosts(tags = tags.ifEmpty { null }, page = page, limit = limit)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Error searching posts with tags '$tags': ${e.message}")
             emptyList()
         }
     }

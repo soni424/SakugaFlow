@@ -5,6 +5,7 @@ import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
+import android.util.Log
 import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +19,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+
+private const val TAG = "SakugaViewModel"
 
 class SakugaViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = SakugaRepository(application)
@@ -204,7 +207,7 @@ class SakugaViewModel(application: Application) : AndroidViewModel(application) 
             appContext.cacheDir.deleteRecursively()
             Toast.makeText(appContext, "App Cache Cleared", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Error clearing app cache: ${e.message}")
             Toast.makeText(appContext, "Failed to clear app cache", Toast.LENGTH_SHORT).show()
         }
     }
@@ -574,13 +577,26 @@ class SakugaViewModel(application: Application) : AndroidViewModel(application) 
             val downloadManager = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             val uri = Uri.parse(post.fileUrl)
             
+            // Validate URL scheme to prevent potential injection attacks
+            val scheme = uri.scheme?.lowercase()
+            if (scheme != "http" && scheme != "https") {
+                Log.w(TAG, "Invalid URL scheme for download: $scheme")
+                Toast.makeText(appContext, "Invalid media URL.", Toast.LENGTH_SHORT).show()
+                return
+            }
+            
             val filename = "sakuga_${post.id}.${post.fileExt ?: "mp4"}"
             
             val request = DownloadManager.Request(uri)
                 .setTitle("Downloading Sakuga Post ${post.id}")
                 .setDescription("Downloading media file")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
+                // Use app-specific external files directory instead of public Downloads
+                .setDestinationInExternalFilesDir(
+                    appContext,
+                    Environment.DIRECTORY_DOWNLOADS,
+                    "sakuga/$filename"
+                )
                 .setAllowedOverMetered(true)
                 .setAllowedOverRoaming(true)
                 
@@ -596,7 +612,7 @@ class SakugaViewModel(application: Application) : AndroidViewModel(application) 
 
             Toast.makeText(appContext, "Download started...", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Error downloading media: ${e.message}")
             Toast.makeText(appContext, "Failed to start download.", Toast.LENGTH_SHORT).show()
         }
     }

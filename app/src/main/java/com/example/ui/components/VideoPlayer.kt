@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import android.net.Uri
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -31,6 +32,8 @@ import android.view.LayoutInflater
 import com.example.R
 import com.example.ui.TimelineSegment
 import androidx.compose.ui.text.style.TextOverflow
+
+private const val TAG = "VideoPlayer"
 
 enum class OverlayPosition(val label: String, val alignment: Alignment) {
     TOP_LEFT("Top-Left", Alignment.TopStart),
@@ -93,7 +96,7 @@ fun VideoPlayer(
                 currentPositionMs = seekToTriggerMs
                 onPositionChanged(seekToTriggerMs)
             } catch (e: Exception) {
-                e.printStackTrace()
+                Log.w(TAG, "Error seeking to position $seekToTriggerMs: ${e.message}")
             }
             onSeekConsumed()
         }
@@ -105,7 +108,7 @@ fun VideoPlayer(
             val params = exoPlayer.playbackParameters.withSpeed(playSpeed)
             exoPlayer.playbackParameters = params
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Error setting playback speed to $playSpeed: ${e.message}")
         }
     }
 
