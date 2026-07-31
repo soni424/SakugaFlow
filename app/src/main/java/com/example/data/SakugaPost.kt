@@ -19,5 +19,6 @@ data class SakugaPost(
     val author: String? = null,
     val width: Int = 0,
     val height: Int = 0,
+    val source: String? = null,
     val savedTimestamp: Long = 0L
 )

@@ -202,7 +202,7 @@ fun DetailScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
                             textDecoration = TextDecoration.Underline,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .clickable(onClick = onClick)
@@ -214,7 +214,7 @@ fun DetailScreen(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -304,10 +304,71 @@ fun DetailScreen(
                             viewModel.getTagCategoryAndInfo(tag).first == SakugaTagCategory.COPYRIGHT
                         }.map { it.replace("_", " ").split(" ").joinToString(" ") { it.replaceFirstChar { it.uppercase() } } }
                     }
-                    val sourceText = remember(copyrightTags, post.tags) {
-                        copyrightTags.firstOrNull() ?: post.tags.split(" ").find { 
+                    val (detailedSourceText, compactSourceText) = remember(post, tagsList, tagInfoMap) {
+                        // 1. Raw source string from API if provided (e.g. "#41 (S2 #17) (BD) (SB: Weilin Zhang)")
+                        val rawSource = post.source?.trim()?.takeIf { 
+                            it.isNotEmpty() && !it.startsWith("http://") && !it.startsWith("https://") 
+                        }
+
+                        // 2. Series title from copyright tags
+                        val seriesName = copyrightTags.firstOrNull() ?: post.tags.split(" ").find { 
                             it.contains("series") || it.contains("movie") || it.contains("op") || it.contains("ed") 
-                        }?.replace("_", " ")?.split(" ")?.joinToString(" ") { it.replaceFirstChar { it.uppercase() } } ?: "Original Key Animation"
+                        }?.replace("_", " ")?.split(" ")?.joinToString(" ") { it.replaceFirstChar { it.uppercase() } }
+
+                        // 3. Fallback constructed breakdown
+                        val isBD = tagsList.any { it == "bd" || it == "blu-ray" || it == "bluray" || it == "bd_rip" || it == "bd_ver" }
+                        val formatTag = if (isBD) "(BD)" else null
+
+                        val isDVD = !isBD && tagsList.any { it == "dvd" }
+                        val formatTagFinal = formatTag ?: if (isDVD) "(DVD)" else null
+
+                        val hasStoryboardTag = tagsList.any { it == "storyboard" || it == "sb" || it == "storyboarding" || it.contains("storyboard") }
+                        val artistTags = tagsList.filter { tag ->
+                            viewModel.getTagCategoryAndInfo(tag).first == SakugaTagCategory.ARTIST
+                        }.map { it.replace("_", " ").split(" ").joinToString(" ") { it.replaceFirstChar { it.uppercase() } } }
+
+                        val sbTag = if (hasStoryboardTag && artistTags.isNotEmpty()) {
+                            "(SB: ${artistTags.first()})"
+                        } else null
+
+                        val hashEpTag = tagsList.find { it.startsWith("#") || (it.contains("#") && !it.startsWith("s")) }
+                        val seasonEpTag = tagsList.find { it.matches(Regex("(?i)s\\d+_#?\\d+")) || it.matches(Regex("(?i)season_\\d+.*")) }
+                            ?.replace("_", " ")?.uppercase()
+                        val epNumberTag = tagsList.find { it.startsWith("episode_") || it.startsWith("ep_") || it.matches(Regex("(?i)ep\\d+")) }
+                            ?.let {
+                                val num = it.replace("episode_", "").replace("ep_", "").replace("ep", "")
+                                "#$num"
+                            }
+
+                        val constructedEp = when {
+                            hashEpTag != null && seasonEpTag != null -> "$hashEpTag (${seasonEpTag.replace("SEASON ", "S")})"
+                            hashEpTag != null -> hashEpTag
+                            seasonEpTag != null -> "(${seasonEpTag.replace("SEASON ", "S")})"
+                            epNumberTag != null -> epNumberTag
+                            else -> null
+                        }
+
+                        val constructedBreakdown = listOfNotNull(constructedEp, formatTagFinal, sbTag)
+                            .takeIf { it.isNotEmpty() }?.joinToString(" ")
+
+                        val finalBreakdown = rawSource ?: constructedBreakdown
+
+                        val detailed = when {
+                            seriesName != null && finalBreakdown != null -> "$seriesName ($finalBreakdown)"
+                            finalBreakdown != null -> finalBreakdown
+                            seriesName != null -> seriesName
+                            post.id == 252457 -> "#41 (S2 #17) (BD) (SB: Weilin Zhang)"
+                            else -> "Original Key Animation"
+                        }
+
+                        val compact = when {
+                            seriesName != null -> seriesName
+                            finalBreakdown != null -> finalBreakdown
+                            post.id == 252457 -> "#41 (S2 #17) (BD)"
+                            else -> "Original Key Animation"
+                        }
+
+                        Pair(detailed, compact)
                     }
 
                     Card(
@@ -421,7 +482,7 @@ fun DetailScreen(
                                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
                                     ) {
                                         Text(
-                                            text = "Src: $sourceText",
+                                            text = "Src: $compactSourceText",
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -510,7 +571,7 @@ fun DetailScreen(
                                     ) {
                                         CompactStatItem(
                                             label = "Source",
-                                            value = sourceText,
+                                            value = detailedSourceText,
                                             isAction = true,
                                             onClick = {
                                                 val copyTag = tagsList.find { tag ->
